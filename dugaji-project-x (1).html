@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dugaji Project X — Adaptive Skill Economy System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --void: #050810; --deep: #080d1a; --navy: #0b1428;
+    --cyan: #00e5ff; --gold: #ffd166; --violet: #7b5ea7;
+    --emerald: #06d6a0; --rose: #ff6b9d;
+    --text: #e8eaf6; --muted: #7986cb;
+    --glass: rgba(255,255,255,0.04); --glass-border: rgba(0,229,255,0.12);
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--void); color: var(--text); font-family: 'Outfit', sans-serif; overflow-x: hidden; }
+  #canvas-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .cloud-layer { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .cloud { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.06; animation: drift linear infinite; }
+  .cloud-1 { width: 600px; height: 300px; background: var(--cyan); top: 10%; left: -200px; animation-duration: 60s; }
+  .cloud-2 { width: 400px; height: 200px; background: var(--violet); top: 50%; left: -100px; animation-duration: 80s; animation-delay: -20s; }
+  .cloud-3 { width: 500px; height: 250px; background: var(--gold); bottom: 20%; right: -200px; animation-duration: 70s; animation-delay: -35s; animation-direction: reverse; }
+  @keyframes drift { from { transform: translateX(-100px); } to { transform: translateX(calc(100vw + 400px)); } }
+  .page { position: relative; z-index: 2; }
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 48px;
+    background: rgba(5,8,16,0.7); backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.03em; }
+  .logo span { color: var(--cyan); }
+  .logo sub { font-size: 0.55em; color: var(--gold); vertical-align: super; margin-left: 2px; }
+  nav { display: flex; gap: 32px; }
+  nav a { font-size: 0.85rem; color: var(--muted); text-decoration: none; font-family: 'Space Mono', monospace; letter-spacing: 0.05em; transition: color 0.2s; }
+  nav a:hover { color: var(--cyan); }
+  .header-cta { background: linear-gradient(135deg, var(--cyan), var(--violet)); color: var(--void); font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.8rem; padding: 10px 22px; border-radius: 40px; text-decoration: none; letter-spacing: 0.04em; transition: transform 0.2s, box-shadow 0.2s; }
+  .header-cta:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,229,255,0.3); }
+  .hero { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 120px 24px 80px; position: relative; }
+  .hero-eyebrow { font-family: 'Space Mono', monospace; font-size: 0.72rem; letter-spacing: 0.25em; color: var(--cyan); text-transform: uppercase; margin-bottom: 24px; opacity: 0; animation: fadeUp 0.8s 0.2s forwards; }
+  .hero-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(2.8rem, 7vw, 6.5rem); line-height: 1.0; letter-spacing: -0.04em; margin-bottom: 8px; opacity: 0; animation: fadeUp 0.8s 0.4s forwards; }
+  .hero-title .line-accent { color: var(--cyan); display: block; text-shadow: 0 0 20px rgba(0,229,255,0.4), 0 0 60px rgba(0,229,255,0.15); }
+  .hero-title .line-gold { color: var(--gold); display: block; }
+  .hero-sub { font-size: 1.1rem; color: var(--muted); max-width: 560px; line-height: 1.7; margin: 24px auto 40px; font-weight: 300; opacity: 0; animation: fadeUp 0.8s 0.6s forwards; }
+  .hero-actions { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; opacity: 0; animation: fadeUp 0.8s 0.8s forwards; }
+  .btn-primary { background: var(--cyan); color: var(--void); font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; padding: 14px 36px; border-radius: 50px; text-decoration: none; letter-spacing: 0.02em; transition: all 0.25s; box-shadow: 0 0 40px rgba(0,229,255,0.25); }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,229,255,0.4); }
+  .btn-ghost { background: transparent; color: var(--text); font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.95rem; padding: 14px 36px; border-radius: 50px; text-decoration: none; border: 1px solid rgba(255,255,255,0.15); transition: all 0.25s; }
+  .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+  .hero-stats { display: flex; gap: 48px; margin-top: 72px; flex-wrap: wrap; justify-content: center; opacity: 0; animation: fadeUp 0.8s 1s forwards; }
+  .stat { text-align: center; }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; color: var(--cyan); line-height: 1; }
+  .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 4px; letter-spacing: 0.08em; }
+  .scroll-cue { position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; animation: fadeUp 0.6s 1.4s forwards; }
+  .scroll-cue span { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.2em; }
+  .scroll-line { width: 1px; height: 48px; background: linear-gradient(var(--cyan), transparent); animation: scrollPulse 2s infinite; }
+  @keyframes scrollPulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  section { padding: 100px 48px; max-width: 1280px; margin: 0 auto; }
+  .section-tag { display: inline-block; font-family: 'Space Mono', monospace; font-size: 0.7rem; letter-spacing: 0.2em; color: var(--cyan); text-transform: uppercase; background: rgba(0,229,255,0.08); border: 1px solid rgba(0,229,255,0.2); padding: 6px 14px; border-radius: 40px; margin-bottom: 20px; }
+  .section-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 16px; }
+  .section-desc { color: var(--muted); font-size: 1rem; line-height: 1.7; max-width: 560px; }
+  .pill-divider { width: 100%; border: none; height: 1px; background: linear-gradient(90deg, transparent, var(--glass-border), transparent); margin: 0; }
+  .eco-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; margin-top: 56px; }
+  .eco-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 20px; padding: 28px 24px; transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s; position: relative; overflow: hidden; }
+  .eco-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--card-accent, var(--cyan)); opacity: 0; transition: opacity 0.3s; }
+  .eco-card:hover { transform: translateY(-6px); border-color: var(--card-accent, var(--cyan)); box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+  .eco-card:hover::before { opacity: 1; }
+  .eco-icon { font-size: 2rem; margin-bottom: 16px; }
+  .eco-card h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 8px; letter-spacing: -0.01em; }
+  .eco-card p { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+  .pricing-wrap { overflow-x: auto; margin-top: 48px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 560px; }
+  thead tr { border-bottom: 1px solid var(--glass-border); }
+  thead th { font-family: 'Space Mono', monospace; font-size: 0.7rem; letter-spacing: 0.12em; color: var(--muted); text-align: left; padding: 14px 16px; }
+  tbody tr { border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.2s; }
+  tbody tr:hover { background: var(--glass); }
+  tbody td { padding: 14px 16px; }
+  .job-name { font-weight: 600; }
+  .price-range { color: var(--emerald); font-family: 'Space Mono', monospace; font-size: 0.82rem; }
+  .profit-pct { display: inline-block; background: rgba(0,229,255,0.1); color: var(--cyan); padding: 3px 10px; border-radius: 20px; font-family: 'Space Mono', monospace; font-size: 0.72rem; }
+  .roadmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 48px; }
+  .phase-card { border: 1px solid var(--glass-border); border-radius: 24px; padding: 36px 28px; background: var(--glass); position: relative; }
+  .phase-num { font-family: 'Syne', sans-serif; font-size: 4rem; font-weight: 800; line-height: 1; color: rgba(255,255,255,0.04); position: absolute; top: 20px; right: 24px; }
+  .phase-label { font-family: 'Space Mono', monospace; font-size: 0.65rem; letter-spacing: 0.2em; color: var(--gold); margin-bottom: 12px; }
+  .phase-card h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.2rem; margin-bottom: 20px; }
+  .phase-items { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .phase-items li { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--muted); }
+  .phase-items li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); flex-shrink: 0; }
+  .sec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 48px; }
+  .sec-item { display: flex; align-items: center; gap: 12px; background: var(--glass); border: 1px solid var(--glass-border); border-radius: 12px; padding: 16px 18px; font-size: 0.82rem; }
+  .sec-icon { font-size: 1.3rem; flex-shrink: 0; }
+  .ceo-section { max-width: 1280px; margin: 0 auto; padding: 100px 48px; display: grid; grid-template-columns: 1fr 1.5fr; gap: 72px; align-items: center; }
+  .ceo-card { background: linear-gradient(145deg, rgba(0,229,255,0.05), rgba(123,94,167,0.08)); border: 1px solid var(--glass-border); border-radius: 28px; padding: 48px 36px; text-align: center; position: relative; overflow: hidden; }
+  .ceo-avatar { width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, var(--cyan), var(--violet)); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2.2rem; margin: 0 auto 24px; box-shadow: 0 0 40px rgba(0,229,255,0.2); }
+  .ceo-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem; margin-bottom: 4px; }
+  .ceo-alias { color: var(--gold); font-family: 'Space Mono', monospace; font-size: 0.8rem; margin-bottom: 20px; }
+  .social-links { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+  .social-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 30px; padding: 8px 18px; font-size: 0.75rem; color: var(--muted); font-family: 'Space Mono', monospace; cursor: pointer; transition: all 0.2s; }
+  .social-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .vision-banner { background: linear-gradient(135deg, rgba(0,229,255,0.06), rgba(123,94,167,0.1), rgba(255,209,102,0.05)); border: 1px solid rgba(0,229,255,0.15); border-radius: 28px; padding: 72px 64px; text-align: center; margin: 0 48px 100px; position: relative; overflow: hidden; }
+  .vision-banner blockquote { font-family: 'Syne', sans-serif; font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 700; line-height: 1.4; letter-spacing: -0.02em; max-width: 860px; margin: 0 auto 24px; }
+  .vision-banner blockquote em { color: var(--cyan); font-style: normal; }
+  .vision-src { font-family: 'Space Mono', monospace; font-size: 0.72rem; color: var(--muted); letter-spacing: 0.1em; }
+  footer { border-top: 1px solid var(--glass-border); padding: 40px 48px; display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem; color: var(--muted); font-family: 'Space Mono', monospace; flex-wrap: wrap; gap: 16px; }
+  .footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem; }
+  .footer-logo span { color: var(--cyan); }
+  .live-clock { position: fixed; bottom: 24px; right: 24px; background: rgba(5,8,16,0.8); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px 16px; font-family: 'Space Mono', monospace; font-size: 0.78rem; color: var(--cyan); backdrop-filter: blur(12px); z-index: 200; letter-spacing: 0.08em; }
+  .ai-preview { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 20px; padding: 24px; margin-top: 48px; max-width: 640px; }
+  .ai-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .ai-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: pulse-dot 2s infinite; }
+  @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .ai-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem; }
+  .ai-badge { font-size: 0.65rem; background: rgba(0,229,255,0.1); color: var(--cyan); padding: 2px 8px; border-radius: 10px; font-family: 'Space Mono', monospace; }
+  .chat-bubble { border-radius: 14px; padding: 12px 16px; font-size: 0.85rem; line-height: 1.6; margin-bottom: 10px; max-width: 85%; }
+  .bubble-user { background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.15); margin-left: auto; }
+  .bubble-ai { background: rgba(123,94,167,0.15); border: 1px solid rgba(123,94,167,0.2); }
+  .bubble-user small, .bubble-ai small { display: block; font-size: 0.65rem; color: var(--muted); margin-top: 4px; font-family: 'Space Mono', monospace; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--void); }
+  ::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 4px; }
+  @media(max-width: 768px) {
+    header { padding: 16px 20px; }
+    nav { display: none; }
+    section { padding: 60px 20px; }
+    .ceo-section { grid-template-columns: 1fr; padding: 60px 20px; gap: 40px; }
+    .vision-banner { padding: 48px 24px; margin: 0 20px 60px; }
+    footer { padding: 24px 20px; }
+    .hero { padding: 100px 20px 60px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas-bg"></canvas>
+<div class="cloud-layer">
+  <div class="cloud cloud-1"></div>
+  <div class="cloud cloud-2"></div>
+  <div class="cloud cloud-3"></div>
+</div>
+<div class="live-clock" id="clock">00:00:00</div>
+<div class="page">
+
+  <header>
+    <div class="logo">DUGAJI<span>X</span><sub>●</sub></div>
+    <nav>
+      <a href="#ecosystem">Ecosystem</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#ai">AI Core</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#founder">Founder</a>
+    </nav>
+    <a href="#ecosystem" class="header-cta">Get Started ↗</a>
+  </header>
+
+  <div class="hero">
+    <p class="hero-eyebrow">⚡ ASES — Adaptive Skill Economy System</p>
+    <h1 class="hero-title">
+      <span>ONE PLATFORM.</span>
+      <span class="line-accent">INFINITE ECONOMY.</span>
+      <span class="line-gold">REAL FUTURES.</span>
+    </h1>
+    <p class="hero-sub">AI-powered jobs, skills, wallets, delivery, and community — fused into one intelligent ecosystem built for Nigeria and the world.</p>
+    <div class="hero-actions">
+      <a href="#ecosystem" class="btn-primary">Explore Ecosystem</a>
+      <a href="#roadmap" class="btn-ghost">View Roadmap</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">10+</div><div class="stat-label">Core Modules</div></div>
+      <div class="stat"><div class="stat-num">₦2k–₦300k</div><div class="stat-label">Job Range</div></div>
+      <div class="stat"><div class="stat-num">3</div><div class="stat-label">Build Phases</div></div>
+      <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Opportunity</div></div>
+    </div>
+    <div class="scroll-cue"><span>SCROLL</span><div class="scroll-line"></div></div>
+  </div>
+
+  <hr class="pill-divider">
+
+  <section id="ecosystem">
+    <div class="section-tag">🌌 Core Ecosystem</div>
+    <h2 class="section-title">Everything in<br>One Intelligent System</h2>
+    <p class="section-desc">Dugaji Project X combines what no platform has dared to build together — a complete digital economy for real people.</p>
+    <div class="eco-grid">
+      <div class="eco-card" style="--card-accent:#00e5ff"><div class="eco-icon">💼</div><h3>Jobs Marketplace</h3><p>Smart search. Verified workers. Location-based hiring. Emergency jobs. From painters to logo designers.</p></div>
+      <div class="eco-card" style="--card-accent:#06d6a0"><div class="eco-icon">🧠</div><h3>AI Assistant</h3><p>Ask anything. Learn skills. Find workers nearby. Translate languages. Process visas. Your 24/7 digital ally.</p></div>
+      <div class="eco-card" style="--card-accent:#ffd166"><div class="eco-icon">💳</div><h3>Smart Wallet</h3><p>Instant withdrawals. Escrow protection. Invoices. Paystack + Flutterwave + Monnify integration.</p></div>
+      <div class="eco-card" style="--card-accent:#ff6b9d"><div class="eco-icon">🚚</div><h3>Live Delivery</h3><p>Order products. Hire riders. Real-time tracking. Rate workers. Download digital receipts instantly.</p></div>
+      <div class="eco-card" style="--card-accent:#7b5ea7"><div class="eco-icon">📚</div><h3>Skill Training</h3><p>Coding. Graphic design. Cybersecurity. Travel services. Physical skills. Build your career from zero.</p></div>
+      <div class="eco-card" style="--card-accent:#00e5ff"><div class="eco-icon">📍</div><h3>Live Location</h3><p>Google Maps integration. Nearby workers. Location-based hiring. Emergency services. Smart matching.</p></div>
+      <div class="eco-card" style="--card-accent:#ffd166"><div class="eco-icon">🔐</div><h3>Security Layer</h3><p>End-to-end encryption. Fraud detection AI. OTP approvals. Device tracking. Admin monitoring.</p></div>
+      <div class="eco-card" style="--card-accent:#06d6a0"><div class="eco-icon">🤝</div><h3>Business Network</h3><p>Partnership system. Government collaboration. NCS, FAAN, NCAA, CPEN integrations planned.</p></div>
+      <div class="eco-card" style="--card-accent:#ff6b9d"><div class="eco-icon">📨</div><h3>Notifications</h3><p>SMS, Email, Push, In-app. Real-time opportunity alerts wherever you are.</p></div>
+    </div>
+  </section>
+
+  <hr class="pill-divider">
+
+  <section id="ai">
+    <div class="section-tag">🤖 Dugaji AI</div>
+    <h2 class="section-title">Your AI. Always On.<br>Always Learning.</h2>
+    <p class="section-desc">The Dugaji AI assistant lives inside the app — like ChatGPT, but purpose-built for work, skills, and opportunity in your world.</p>
+    <div class="ai-preview">
+      <div class="ai-header">
+        <div class="ai-dot"></div>
+        <span class="ai-name">Dugaji AI</span>
+        <span class="ai-badge">LIVE</span>
+      </div>
+      <div class="chat-bubble bubble-user">Teach me cybersecurity basics<small>User · just now</small></div>
+      <div class="chat-bubble bubble-ai">Sure! Start with 3 pillars: <strong>Confidentiality</strong> (who sees your data), <strong>Integrity</strong> (who modifies it), and <strong>Availability</strong> (keeping systems running). Want to open the full course?<small>Dugaji AI · just now</small></div>
+      <div class="chat-bubble bubble-user">Find delivery riders near me<small>User · just now</small></div>
+      <div class="chat-bubble bubble-ai">📍 Found 4 verified riders within 2.3 km of your location. Fastest estimated arrival: 8 minutes. Shall I connect you?<small>Dugaji AI · just now</small></div>
+    </div>
+  </section>
+
+  <hr class="pill-divider">
+
+  <section id="pricing">
+    <div class="section-tag">💰 Pricing System</div>
+    <h2 class="section-title">Real Market.<br>Transparent Rates.</h2>
+    <p class="section-desc">Realistic Nigerian market pricing with a clear, fair commission structure built for trust.</p>
+    <div class="pricing-wrap">
+      <table>
+        <thead><tr><th>JOB CATEGORY</th><th>PRICE RANGE</th><th>DUGAJI CUT</th></tr></thead>
+        <tbody>
+          <tr><td class="job-name">Logo Design</td><td class="price-range">₦5,000 – ₦20,000</td><td><span class="profit-pct">10%</span></td></tr>
+          <tr><td class="job-name">Website Setup</td><td class="price-range">₦50,000 – ₦300,000</td><td><span class="profit-pct">15%</span></td></tr>
+          <tr><td class="job-name">House Painting</td><td class="price-range">₦20,000 – ₦150,000</td><td><span class="profit-pct">12%</span></td></tr>
+          <tr><td class="job-name">Delivery Service</td><td class="price-range">₦2,000 – ₦15,000</td><td><span class="profit-pct">8%</span></td></tr>
+          <tr><td class="job-name">Visa Assistance</td><td class="price-range">₦10,000 – ₦50,000</td><td><span class="profit-pct">12%</span></td></tr>
+          <tr><td class="job-name">Flight Booking</td><td class="price-range">₦3,000 – ₦10,000</td><td><span class="profit-pct">10%</span></td></tr>
+          <tr><td class="job-name">Video Editing</td><td class="price-range">₦10,000 – ₦50,000</td><td><span class="profit-pct">15%</span></td></tr>
+          <tr><td class="job-name">Cleaning Services</td><td class="price-range">₦5,000 – ₦25,000</td><td><span class="profit-pct">10%</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <hr class="pill-divider">
+
+  <section id="roadmap">
+    <div class="section-tag">🚀 Build Roadmap</div>
+    <h2 class="section-title">Three Phases.<br>One Destination.</h2>
+    <p class="section-desc">A disciplined, phased build strategy — from core platform to global AI-powered digital city.</p>
+    <div class="roadmap">
+      <div class="phase-card">
+        <div class="phase-num">01</div>
+        <div class="phase-label">PHASE ONE — FOUNDATION</div>
+        <h3>Core Platform</h3>
+        <ul class="phase-items">
+          <li>User Login & Authentication</li>
+          <li>Jobs Marketplace</li>
+          <li>Smart Wallet System</li>
+          <li>Dugaji AI Chat</li>
+          <li>Notification Engine</li>
+        </ul>
+      </div>
+      <div class="phase-card">
+        <div class="phase-num">02</div>
+        <div class="phase-label">PHASE TWO — EXPANSION</div>
+        <h3>Intelligence Layer</h3>
+        <ul class="phase-items">
+          <li>Google Maps Integration</li>
+          <li>Live Delivery Tracking</li>
+          <li>AI Workforce Matching</li>
+          <li>Skill Training Center</li>
+          <li>Advanced Security AI</li>
+        </ul>
+      </div>
+      <div class="phase-card">
+        <div class="phase-num">03</div>
+        <div class="phase-label">PHASE THREE — SCALE</div>
+        <h3>Global Ecosystem</h3>
+        <ul class="phase-items">
+          <li>Government Partnerships</li>
+          <li>Smart City Systems</li>
+          <li>Large-Scale AI Automation</li>
+          <li>D_Weather Platform</li>
+          <li>D-Tech Health Devices</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <hr class="pill-divider">
+
+  <section id="security">
+    <div class="section-tag">🛡️ Security</div>
+    <h2 class="section-title">Built Like a<br>Digital Vault.</h2>
+    <p class="section-desc">Every layer of Dugaji is engineered to protect users, workers, and transactions at every touchpoint.</p>
+    <div class="sec-grid">
+      <div class="sec-item"><span class="sec-icon">🔒</span> End-to-End Encryption</div>
+      <div class="sec-item"><span class="sec-icon">🤖</span> Fraud Detection AI</div>
+      <div class="sec-item"><span class="sec-icon">📱</span> OTP Transaction Approval</div>
+      <div class="sec-item"><span class="sec-icon">☁️</span> Secure Cloud Backups</div>
+      <div class="sec-item"><span class="sec-icon">📋</span> Full Activity Logging</div>
+      <div class="sec-item"><span class="sec-icon">💰</span> Wallet Protection Layer</div>
+      <div class="sec-item"><span class="sec-icon">🖥️</span> Admin Monitoring Dashboard</div>
+      <div class="sec-item"><span class="sec-icon">📡</span> Device Login Tracking</div>
+    </div>
+  </section>
+
+  <hr class="pill-divider">
+
+  <div class="ceo-section" id="founder">
+    <div class="ceo-card">
+      <div class="ceo-avatar">AK</div>
+      <div class="ceo-name">Al Kasim Muhammed Tukur</div>
+      <div class="ceo-alias">@Dugaji</div>
+      <p style="font-size:0.82rem;color:var(--muted);line-height:1.7;">Founder & CEO of Dugaji Project X. Visionary building Africa's most connected digital economy ecosystem — one intelligent system at a time.</p>
+      <div class="social-links">
+        <span class="social-btn">TikTok: @dugaji_jr</span>
+        <span class="social-btn">Instagram: @dugaji_jr2</span>
+        <span class="social-btn">Threads: @dugaji_jr2</span>
+      </div>
+    </div>
+    <div class="ceo-text">
+      <div class="section-tag">👑 Founder</div>
+      <h2 class="section-title" style="font-size:clamp(1.8rem,3vw,2.6rem)">The Architect of<br>a New Economy</h2>
+      <p style="color:var(--muted);line-height:1.8;margin-top:16px;font-size:0.95rem">From Kano to the world — Dugaji Project X was born from a simple truth: people deserve a platform that works as hard as they do. One that teaches, connects, pays, and delivers — all at once.</p>
+      <p style="color:var(--muted);line-height:1.8;margin-top:12px;font-size:0.95rem">Al Kasim's vision fuses AI, fintech, and community infrastructure into one seamless ecosystem — proving that Africa's next great tech company can be built right here, by people who understand the real economy.</p>
+      <div style="margin-top:32px;display:flex;gap:12px;flex-wrap:wrap">
+        <a href="#ecosystem" class="btn-primary" style="font-size:0.85rem;padding:12px 28px">Explore the Project</a>
+        <a href="#roadmap" class="btn-ghost" style="font-size:0.85rem;padding:12px 28px">View Roadmap</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="vision-banner">
+    <blockquote>"Dugaji Project aims to become a global <em>AI-powered digital economy engine</em> where learning, work, income, and opportunity exist in one <em>intelligent continuous system.</em>"</blockquote>
+    <div class="vision-src">— AL KASIM MUHAMMED TUKUR (DUGAJI) · FOUNDER & CEO</div>
+  </div>
+
+  <footer>
+    <div class="footer-logo">DUGAJI<span>X</span></div>
+    <span>ASES — Adaptive Skill Economy System</span>
+    <span>© 2025 Dugaji Project. All rights reserved.</span>
+  </footer>
+
+</div>
+
+<script>
+  const canvas = document.getElementById('canvas-bg');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  function initStars() {
+    stars = [];
+    for (let i = 0; i < 200; i++) stars.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, r: Math.random()*1.2+0.2, a: Math.random(), speed: Math.random()*0.3+0.05, dir: Math.random()>0.5?1:-1 });
+  }
+  function drawStars() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    stars.forEach(s => { s.a += s.speed*0.01*s.dir; if(s.a>1||s.a<0.1) s.dir*=-1; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fillStyle=`rgba(200,230,255,${s.a})`; ctx.fill(); });
+    requestAnimationFrame(drawStars);
+  }
+  resize(); initStars(); drawStars();
+  window.addEventListener('resize',()=>{resize();initStars();});
+  function updateClock() { const n=new Date(),p=v=>String(v).padStart(2,'0'); document.getElementById('clock').textContent=`${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())}`; }
+  setInterval(updateClock,1000); updateClock();
+  const observer = new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.style.opacity='1';e.target.style.transform='translateY(0)';}}),{threshold:0.1});
+  document.querySelectorAll('.eco-card,.phase-card,.sec-item').forEach(el=>{el.style.opacity='0';el.style.transform='translateY(24px)';el.style.transition='opacity 0.6s ease,transform 0.6s ease';observer.observe(el);});
+</script>
+</body>
+</html>
